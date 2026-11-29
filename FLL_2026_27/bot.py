@@ -68,14 +68,24 @@ class Bot:
         i = integral * ki
         return {"lenkungswert": p+d+i, "lasterror": lasterror, "integral": integral}
 
-    def gyrostraight(self, distance: int):
+    def __f(x, d, s):
+    if  x < d:
+        if x**2 < s:
+            return x**2
+        if (x-d)**2 < s:
+            if (x-d)**2 < d:
+                return (x-d)**2
+            return s
+    return s
+
+    def gyrostraight(self, distance: int, speed: int):
         if distance < 0:
             self.DB.reset(0)
             werte = {"lenkungswert": 0, "lasterror": 0, "integral": 0}
             while self.DB.distance() > distance :
                 werte = self.__pid(self.HUB.imu.heading(), 0, 
                                 self.kp, self.kd, self.ki, werte["lasterror"], werte["integral"])
-                self.DB.drive(-self.DB.settings()[0], -werte["lenkungswert"])
+                self.DB.drive(__f(self.DB.distance(), distanz, speed), -werte["lenkungswert"])
             self.DB.hold()
         else:
             self.DB.reset(0)
