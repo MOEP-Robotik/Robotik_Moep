@@ -68,24 +68,24 @@ class Bot:
         i = integral * ki
         return {"lenkungswert": p+d+i, "lasterror": lasterror, "integral": integral}
 
-    def __f(x, d, s):
+    def __f(x, d, s, a): #x: gefahrende Distanz, d: zu fahrende Distanz; s: max. Speed; a: Verstärkung (wirkt sich auf Beschleunigungsweg aus, kleiner = längerer Weg)
     if  x < d:
-        if x**2 < s:
-            return x**2
-        if (x-d)**2 < s:
-            if (x-d)**2 < d:
-                return (x-d)**2
+        if a*x**2 < s:
+            return a*x**2
+        if a*(x-d)**2 < s:
+            if a*(x-d)**2 < d:
+                return a*(x-d)**2
             return s
     return s
 
-    def gyrostraight(self, distance: int, speed: int):
+    def gyrostraight(self, distance: int, speed: int, amp: int):
         if distance < 0:
             self.DB.reset(0)
             werte = {"lenkungswert": 0, "lasterror": 0, "integral": 0}
             while self.DB.distance() > distance :
                 werte = self.__pid(self.HUB.imu.heading(), 0, 
                                 self.kp, self.kd, self.ki, werte["lasterror"], werte["integral"])
-                self.DB.drive(__f(self.DB.distance(), distanz, speed), -werte["lenkungswert"])
+                self.DB.drive(__f(self.DB.distance(), distance, speed, amp), -werte["lenkungswert"])
             self.DB.hold()
         else:
             self.DB.reset(0)
@@ -93,7 +93,7 @@ class Bot:
             while self.DB.distance() < distance :
                 werte = self.__pid(self.HUB.imu.heading(), 0, 
                                 self.kp, self.kd, self.ki, werte["lasterror"], werte["integral"])
-                self.DB.drive(self.DB.settings()[0], werte["lenkungswert"])
+                self.DB.drive(__f(self.DB.distance(), distance, speed, amp), werte["lenkungswert"])
             self.DB.hold()
 
     def gyroturn(self, winkel :int, verstaerkung :float):
