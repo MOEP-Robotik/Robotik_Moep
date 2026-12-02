@@ -99,7 +99,7 @@ class Bot:
 
     def gyroturn(self, winkel :int, verstaerkung :float):
         """Makes the robot perform a turn"""
-        self.DB.settings(turn_acceleration=1000)
+        self.set_turn_acceleration(1000)
         self.HUB.imu.reset_heading(0)
         winkel = winkel - 2 if winkel > 0 else winkel + 2
         while abs(winkel-self.HUB.imu.heading())>2:
@@ -113,8 +113,17 @@ class Bot:
         """Sets straight speed"""
         self.DB.settings(straight_speed = speed)
 
-if __name__ == "__main__":
+    def set_sztraight_acceleration(self, accel: int):
+        """Sets straight acceleration """
+        self.DB.settings(straight_acceleration = accel)
+
+    def set_turn_rate(self, rate: int):
+        """Sets turn rate """
+        self.DB.settings(turn_rate = rate)
+
+    def set_turn_acceleration(self, accel: int):
+        """Sets turn aceleration"""
+        self.DB.settings(turn_acceleration = accel)
+
+if __name__ == "main":
     bot = Bot()
-    bot.gyroturn(90, 0.6)
-    wait(1000)
-    bot.gyroturn(-90, 0.6)
