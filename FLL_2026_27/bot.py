@@ -1,14 +1,18 @@
+"""Unser FLL Roboter (Saision 26/27)"""
 from pybricks.hubs import PrimeHub
 from pybricks.pupdevices import Motor, ColorSensor
 from pybricks.robotics import DriveBase
 from pybricks.parameters import Port, Direction
-from pybricks.tools import wait, StopWatch
+from pybricks.tools import wait
 
 class Bot:
+    """Hauptklasse für den Roborer mit allen Einstellungen, richtig toll! Sollte zur richtigen
+    Verwendung für FLL instanziert werden."""
+
     DB: DriveBase
     kp: int = 2
-    kd: int = 40
     ki: int = 0.5
+    kd: int = 40
     lasterror = 0
     integral = 0
     motors: dict[str, Motor]
@@ -18,10 +22,26 @@ class Bot:
     }
     HUB: PrimeHub
 
-
-    def __init__(self, setting_param = [800, 300, 800, 300], gyro_use = False):
+    def __init__(
+            self,
+            setting_param = [800, 300, 800, 300],
+            gyro_use = False,
+            kp: int = 2,
+            ki: int = 0.5,
+            kd: int = 40
+            ):
+        """
+        Konstruktor für den Roboter. Tolle Digne müssen festgelegt werden:
+        setting_param [straight_speed, straight_acceleration, turn_rate, turn_acceleration]
+        gyro_use: Boolean
+        kp, ki, kd als Parameter des PID für straights (und noch mehr)
+        """
         self.HUB = PrimeHub()
         self.HUB.imu.reset_heading(0)
+
+        self.kp = kp
+        self.ki = ki
+        self.kd = kd
 
         self.motors = {
             "left": Motor(Port.C, Direction.COUNTERCLOCKWISE),
@@ -50,55 +70,60 @@ class Bot:
             self,
             messwert,
             sollwert: int,
-            kp: float,
-            kd :float,
-            ki: float,
-            lasterrorp: int = 0,
-            integralp: int = 0
             ):
-        lasterror = lasterrorp
-        integral = integralp
+
         abweichung = 0
         error = sollwert - messwert
-        p = error*kp
-        abweichung = error - lasterror
-        lasterror = error
-        d = abweichung * kd
-        integral = 0.5 * integral + error
-        i = integral * ki
-        return {"lenkungswert": p+d+i, "lasterror": lasterror, "integral": integral}
+        p = error * self.kp
+        abweichung = error - self.lasterror
+        self.lasterror = error
+        d = abweichung * self.kd
+        self.integral = 0.5 * self.integral + error
+        i = self.integral * self.ki
+        return p+i+d
 
     def gyrostraight(self, distance: int):
-        if distance < 0:
+        """Drive the specified distance while correcting heading with the gyro."""
+        if distance > 0:
             self.DB.reset(0)
-            werte = {"lenkungswert": 0, "lasterror": 0, "integral": 0}
             while self.DB.distance() > distance :
-                werte = self.__pid(self.HUB.imu.heading(), 0, 
-                                self.kp, self.kd, self.ki, werte["lasterror"], werte["integral"])
-                self.DB.drive(-self.DB.settings()[0], -werte["lenkungswert"])
-            self.DB.hold()
+                self.DB.drive(self.DB.settings()[0], self.__pid(self.HUB.imu.heading(), 0))
+            self.lasterror = 0
+            self.DB.brake()
         else:
             self.DB.reset(0)
-            werte = {"lenkungswert": 0, "lasterror": 0, "integral": 0}
             while self.DB.distance() < distance :
-                werte = self.__pid(self.HUB.imu.heading(), 0, 
-                                self.kp, self.kd, self.ki, werte["lasterror"], werte["integral"])
-                self.DB.drive(self.DB.settings()[0], werte["lenkungswert"])
-            self.DB.hold()
+                self.DB.drive(-self.DB.settings()[0], -self.__pid(self.HUB.imu.heading(), 0))
+            self.lasterror = 0
+            self.DB.brake()
 
     def gyroturn(self, winkel :int, verstaerkung :float):
-        self.DB.settings(turn_acceleration=1000)
+        """Makes the robot perform a turn"""
+        self.set_turn_acceleration(1000)
         self.HUB.imu.reset_heading(0)
         winkel = winkel - 2 if winkel > 0 else winkel + 2
         while abs(winkel-self.HUB.imu.heading())>2:
             speed = 100+abs(winkel-self.HUB.imu.heading())*verstaerkung
             self.DB.drive(0, winkel/abs(winkel)*speed)
-        self.DB.hold()
+        self.DB.brake()
         self.HUB.imu.reset_heading(0)
         #steht gerade oben in der Intialisierung (muss ich noch bearbeiten)
-        
-if __name__ == "__main__":     
+
+    def set_straight_speed(self, speed: int):
+        """Sets straight speed"""
+        self.DB.settings(straight_speed = speed)
+
+    def set_sztraight_acceleration(self, accel: int):
+        """Sets straight acceleration """
+        self.DB.settings(straight_acceleration = accel)
+
+    def set_turn_rate(self, rate: int):
+        """Sets turn rate """
+        self.DB.settings(turn_rate = rate)
+
+    def set_turn_acceleration(self, accel: int):
+        """Sets turn aceleration"""
+        self.DB.settings(turn_acceleration = accel)
+
+if __name__ == "main":
     bot = Bot()
-    bot.gyroturn(90, 0.6)
-    wait(1000)
-    bot.gyroturn(-90, 0.6)
