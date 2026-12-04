@@ -93,7 +93,7 @@ class Bot:
         これってマジで最悪だ
         """
         if a * ds**2 + vmin >= vmax:
-            if ds >= s - sqrt(self.DB.drive.state()[1] / a):
+            if ds >= s - sqrt(self.DB.state()[1] / a):
                 return a*(ds-s)**2
             else:
                 return vmax
