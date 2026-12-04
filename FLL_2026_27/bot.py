@@ -4,6 +4,7 @@ from pybricks.pupdevices import Motor, ColorSensor
 from pybricks.robotics import DriveBase
 from pybricks.parameters import Port, Direction
 from pybricks.tools import wait
+from umath import sqrt
 
 class Bot:
     """Hauptklasse für den Roborer mit allen Einstellungen, richtig toll! Sollte zur richtigen
@@ -82,20 +83,23 @@ class Bot:
         i = self.integral * self.ki
         return p+i+d
  
-    def __f(self, s: int, ds: int, vmax: int, vmin: int = 50)-> int:
+    def __f(self, s: int, ds: int, vmax: int, a: int, vmin: int = 50)-> int:
         """
         returns the velocity, the bot should drive, perfoming an acceleration
         s: gesamt zu fahrende Strecke
         ds: bereits gefahrene Distanz
         vmax: maximale Geschwindigkeit
         vmin: minimale geschwindigkeit
+        これってマジで最悪だ
         """
-        if s-ds < 250:
-            return vmax + -1*(s-ds)**2 + vmax if vmax + -1*(s-ds)**2 + vmax >= vmin else vmin
-        elif ds < 20:
-            return (ds+1)*(ds-s) if (ds-0)*(ds-s) > vmin else vmin
+        if a * ds**2 + vmin >= vmax:
+            if ds >= s - sqrt(drive.state()[1] / a):
+                return a*(ds-s)**2
+            else:
+                return vmax
         else:
-            return vmax
+            return ds**2 + vmin
+                
 
     def gyrostraight(self, distance: int, vmax: int):
         """Drive the specified distance while correcting heading with the gyro."""
