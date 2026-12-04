@@ -81,23 +81,38 @@ class Bot:
         self.integral = 0.5 * self.integral + error
         i = self.integral * self.ki
         return p+i+d
+ 
+    def __f(self, s: int, ds: int, vmax: int, vmin: int = 50)-> int:
+        """
+        returns the velocity, the bot should drive, perfoming an acceleration
+        s: gesamt zu fahrende Strecke
+        ds: bereits gefahrene Distanz
+        vmax: maximale Geschwindigkeit
+        vmin: minimale geschwindigkeit
+        """
+        if s-ds < 250:
+            return vmax + -1*(s-ds)**2 + vmax if vmax + -1*(s-ds)**2 + vmax >= vmin else vmin
+        elif ds < 20:
+            return (ds+1)*(ds-s) if (ds-0)*(ds-s) > vmin else vmin
+        else:
+            return vmax
 
-    def gyrostraight(self, distance: int):
+    def gyrostraight(self, distance: int, vmax: int):
         """Drive the specified distance while correcting heading with the gyro."""
         if distance > 0:
             self.DB.reset(0)
-            while self.DB.distance() > distance :
-                self.DB.drive(self.DB.settings()[0], self.__pid(self.HUB.imu.heading(), 0))
+            while self.DB.distance() < distance :
+                self.DB.drive(self.__f(distance, self.DB.distance(), vmax), self.__pid(self.HUB.imu.heading(), 0))
             self.lasterror = 0
             self.DB.brake()
         else:
             self.DB.reset(0)
-            while self.DB.distance() < distance :
-                self.DB.drive(-self.DB.settings()[0], -self.__pid(self.HUB.imu.heading(), 0))
+            while self.DB.distance() > distance :
+                self.DB.drive(-self.__f(-distance, abs(self.DB.distance()), vmax), self.__pid(self.HUB.imu.heading(), 0))
             self.lasterror = 0
             self.DB.brake()
 
-    def gyroturn(self, winkel :int, verstaerkung :float):
+    def gyroturn(self, winkel: int, verstaerkung: float):
         """Makes the robot perform a turn"""
         self.set_turn_acceleration(1000)
         self.HUB.imu.reset_heading(0)
@@ -113,7 +128,7 @@ class Bot:
         """Sets straight speed"""
         self.DB.settings(straight_speed = speed)
 
-    def set_sztraight_acceleration(self, accel: int):
+    def set_straight_acceleration(self, accel: int):
         """Sets straight acceleration """
         self.DB.settings(straight_acceleration = accel)
 
@@ -125,5 +140,9 @@ class Bot:
         """Sets turn aceleration"""
         self.DB.settings(turn_acceleration = accel)
 
-if __name__ == "main":
+if __name__ == "__main__":
+    #macht noch minimal fachsen
     bot = Bot()
+    bot.gyrostraight(1000, 1000)
+    wait(1000)
+    bot.gyrostraight(-1000, 1000)
