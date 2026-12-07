@@ -83,35 +83,24 @@ class Bot:
         i = self.integral * self.ki
         return p+i+d
  
-    def __f(self, s: int, ds: int, vmax: int, a: int, vmin: int = 50)-> int:
-        """
-        returns the velocity, the bot should drive, perfoming an acceleration
-        s: gesamt zu fahrende Strecke
-        ds: bereits gefahrene Distanz
-        vmax: maximale Geschwindigkeit
-        vmin: minimale geschwindigkeit
-        これってマジで最悪だ
-        """
-        if a * ds**2 + vmin >= vmax:
-            if ds >= s - sqrt(self.DB.state()[1] / a):
-                return a*(ds-s)**2
-            else:
-                return vmax
-        else:
-            return ds**2 + vmin
+    def __f(self, s: int, ds: int, vmax: int, a: int = 10, vmin: int=40):
+        up = a * ds**2 + vmin          # Beschleunigung
+        down = a * (s - ds)**2  + vmin# Abbremsen
+        print(min(vmax, up, down))
+        return min(vmax, up, down)
 
-    def gyrostraight(self, distance: int, vmax: int):
+    def gyrostraight(self, distance: int, vmax: int, a: int = 10):
         """Drive the specified distance while correcting heading with the gyro."""
         if distance > 0:
             self.DB.reset(0)
             while self.DB.distance() < distance :
-                self.DB.drive(self.__f(distance, self.DB.distance(), vmax), self.__pid(self.HUB.imu.heading(), 0))
+                self.DB.drive(self.__f(distance, self.DB.distance(), vmax, a), self.__pid(self.HUB.imu.heading(), 0))
             self.lasterror = 0
             self.DB.brake()
         else:
             self.DB.reset(0)
             while self.DB.distance() > distance :
-                self.DB.drive(-self.__f(-distance, abs(self.DB.distance()), vmax), self.__pid(self.HUB.imu.heading(), 0))
+                self.DB.drive(-self.__f(-distance, abs(self.DB.distance()), vmax, a), self.__pid(self.HUB.imu.heading(), 0))
             self.lasterror = 0
             self.DB.brake()
 
@@ -147,5 +136,3 @@ if __name__ == "__main__":
     #macht noch minimal fachsen
     bot = Bot()
     bot.gyrostraight(1000, 1000)
-    wait(1000)
-    bot.gyrostraight(-1000, 1000)
