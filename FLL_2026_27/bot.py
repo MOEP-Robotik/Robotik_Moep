@@ -83,9 +83,11 @@ class Bot:
         i = self.integral * self.ki
         return p+i+d
  
-    def __f(self, s: int, ds: int, vmax: int, a: int = 0.01, vmin: int=100):
+    def __f(self, s: int, ds: int, vmax: int, a: float = 0.01, vmin: int=100):
         up = a * ds**2 + vmin          # Beschleunigung
         down = a * (s - ds)**2         # Abbremsen, vlt "+ vmin" hinzufügen
+        if down > self.DB.state()[1]:
+            down = vmax
         print(min(vmax, up, down))
         return min(vmax, up, down)
 
