@@ -7,8 +7,10 @@ from pybricks.tools import wait
 from umath import sqrt
 
 class Bot:
-    """Hauptklasse für den Roborer mit allen Einstellungen, richtig toll! Sollte zur richtigen
-    Verwendung für FLL instanziert werden."""
+    """
+    Hauptklasse für den Roborer mit allen Einstellungen, richtig toll! Sollte zur richtigen
+    Verwendung für FLL instanziert werden.
+    """
 
     DB: DriveBase
     kp: int = 2
@@ -84,12 +86,21 @@ class Bot:
         return p+i+d
  
     def __f(self, s: int, ds: int, vmax: int, a: float = 0.01, vmin: int=100):
-        up = a * ds**2 + vmin          # Beschleunigung
-        down = a * (s - ds)**2         # Abbremsen, vlt "+ vmin" hinzufügen
-        if down > self.DB.state()[1]:
-            down = vmax
-        print(min(vmax, up, down))
-        return min(vmax, up, down)
+        """
+        returns the velocity, the bot should drive, perfoming an acceleration
+        s: gesamt zu fahrende Strecke
+        ds: bereits gefahrene Distanz
+        vmax: maximale Geschwindigkeit
+        vmin: minimale geschwindigkeit
+        これってマジで最悪だ
+        """
+        if a * ds**2 + vmin >= vmax:
+            if ds <= sqrt(vmax / a) + s:
+                return a*(ds-s)**2
+            else:
+                return vmax
+        else:
+            return ds**2 + vmin
 
     def gyrostraight(self, distance: int, vmax: int, a: int = 10):
         """Drive the specified distance while correcting heading with the gyro."""
