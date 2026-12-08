@@ -95,12 +95,12 @@ class Bot:
         これってマジで最悪だ
         """
         if a * ds**2 + vmin >= vmax:
-            if ds <= sqrt(vmax / a) + s:
+            if ds >=s - sqrt(vmax / a):
                 return a*(ds-s)**2
             else:
                 return vmax
         else:
-            return ds**2 + vmin
+            return a * ds**2 + vmin
 
     def gyrostraight(self, distance: int, vmax: int, a: int = 10):
         """Drive the specified distance while correcting heading with the gyro."""
