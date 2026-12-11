@@ -7,8 +7,6 @@ from bot import Bot
 
 bot = Bot()
 
-bot.DB.settings(straight_acceleration=1000)
-bot.DB.settings(straight_speed=800)
 bot.gyrostraight(400)
 bot.DB.settings(straight_speed=300)
 bot.gyrostraight(300)

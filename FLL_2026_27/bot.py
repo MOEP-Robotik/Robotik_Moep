@@ -30,7 +30,7 @@ class Bot:
             setting_param = [800, 300, 800, 300],
             gyro_use = False,
             kp: int = 2,
-            ki: int = 0.5,
+            ki: int = 0.4,
             kd: int = 40
             ):
         """
@@ -71,7 +71,7 @@ class Bot:
 
     def __pid(
             self,
-            messwert,
+            messwert: float,
             sollwert: int,
             ):
 
@@ -85,7 +85,7 @@ class Bot:
         i = self.integral * self.ki
         return p+i+d
  
-    def __f(self, s: int, ds: int, vmax: int, a: float = 0.01, vmin: int=100):
+    def __f(self, s: int, ds: int, vmax: int, vmin: int, a: float) -> int:
         """
         returns the velocity, the bot should drive, perfoming an acceleration
         s: gesamt zu fahrende Strecke
@@ -95,27 +95,33 @@ class Bot:
         これってマジで最悪だ
         """
         if a * ds**2 + vmin >= vmax:
-            if ds >=s - sqrt(vmax / a):
-                return a*(ds-s)**2
+            if ds >= s - sqrt(abs((self.DB.state()[1]) / a)):
+                print(int(a * (ds - s)**2))
+                return int(a * (ds - s)**2)
+                
             else:
+                print(vmax)
                 return vmax
+                
         else:
+            print(a * ds**2 + vmin)
             return a * ds**2 + vmin
+            
 
-    def gyrostraight(self, distance: int, vmax: int, a: int = 10):
+    def gyrostraight(self, distance: int, vmax: int = 750, vmin: int = 10, a: float = 0.1):
         """Drive the specified distance while correcting heading with the gyro."""
         if distance > 0:
             self.DB.reset(0)
             while self.DB.distance() < distance :
-                self.DB.drive(self.__f(distance, self.DB.distance(), vmax, a), self.__pid(self.HUB.imu.heading(), 0))
+                self.DB.drive(self.__f(distance, self.DB.distance(), vmax, vmin, a), self.__pid(self.HUB.imu.heading(), 0))
             self.lasterror = 0
-            self.DB.brake()
+            self.DB.hold()
         else:
             self.DB.reset(0)
             while self.DB.distance() > distance :
-                self.DB.drive(-self.__f(-distance, abs(self.DB.distance()), vmax, a), self.__pid(self.HUB.imu.heading(), 0))
+                self.DB.drive(-self.__f(abs(distance), abs(self.DB.distance()), vmax, vmin, a), self.__pid(self.HUB.imu.heading(), 0))
             self.lasterror = 0
-            self.DB.brake()
+            self.DB.hold()
 
     def gyroturn(self, winkel: int, verstaerkung: float):
         """Makes the robot perform a turn"""
@@ -125,7 +131,8 @@ class Bot:
         while abs(winkel-self.HUB.imu.heading())>2:
             speed = 100+abs(winkel-self.HUB.imu.heading())*verstaerkung
             self.DB.drive(0, winkel/abs(winkel)*speed)
-        self.DB.brake()
+            print(self.HUB.imu.heading())
+        self.DB.hold()
         self.HUB.imu.reset_heading(0)
         #steht gerade oben in der Intialisierung (muss ich noch bearbeiten)
 
@@ -145,7 +152,20 @@ class Bot:
         """Sets turn aceleration"""
         self.DB.settings(turn_acceleration = accel)
 
+    def set_kp(self, kp: int = 2):#Vorwärts standard 2
+        self.kp = kp
+
+    def set_ki(self, ki: int = 0.4):#vorwärts standard 0.4
+        self.ki = ki
+
+    def set_kd(self, kd: int = 40):#vorwärts standard 40
+        self.kd = kd
+
 if __name__ == "__main__":
     #macht noch minimal fachsen
     bot = Bot()
-    bot.gyrostraight(1000, 1000)
+    bot
+    bot.set_kd()
+    bot.set_kp(4)#standard rückwärts
+    bot.set_ki(0.1)# .--.
+    bot.gyrostraight(-2000, 700, vmin=20, a = 0.1)
