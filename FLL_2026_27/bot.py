@@ -108,7 +108,7 @@ class Bot:
             return a * ds**2 + vmin
             
 
-    def gyrostraight(self, distance: int, vmax: int = 750, vmin: int = 10, a: float = 0.1):
+    def gyrostraight(self, distance: int, vmax: int = 750, vmin: int = 10, a: float = 0.5):
         """Drive the specified distance while correcting heading with the gyro."""
         if distance > 0:
             self.DB.reset(0)
@@ -122,6 +122,7 @@ class Bot:
                 self.DB.drive(-self.__f(abs(distance), abs(self.DB.distance()), vmax, vmin, a), self.__pid(self.HUB.imu.heading(), 0))
             self.lasterror = 0
             self.DB.hold()
+            self.gyroturn(self.HUB.imu.heading() * -1, 0.5)
 
     def gyroturn(self, winkel: int, verstaerkung: float):
         """Makes the robot perform a turn"""
