@@ -15,19 +15,15 @@ bot.DB.settings(
 )
 #bot.gyrostraight(300)
 bot.DB.use_gyro(True)
-bot.DB.arc(390,90)
+bot.DB.arc(390, 90)
 bot.DB.use_gyro(False)
-bot.gyrostraight(5)
-bot.gyroturn(90, 0.5)
-bot.DB.settings(
-    straight_speed=400,
-    straight_acceleration=200
-)
+bot.gyrostraight(30)
+bot.gyroturn(90, 0.6)
+
+while True:
+    wait(800)
 bot.gyrostraight(-500)
-bot.DB.settings(
-    straight_speed=500,
-    straight_acceleration=500
-)
+
 bot.gyrostraight(100)
 bot.DB.use_gyro(True)
 bot.DB.arc(200,40)

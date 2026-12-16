@@ -7,11 +7,5 @@ from bot import Bot
 
 bot = Bot()
 bot.DB.settings(straight_speed=800)
-bot.gyrostraight(500)
-bot.gyroturn(-90, 0.6)
-bot.gyrostraight(300)
-
-bot.gyroturn(-120, 0.6)
-# bot.gyrostraight(-200)
-# bot.gyroturn(-100, 0.6)
-# bot.gyrostraight(-350)
+bot.gyroturn(90, 0.5)
+bot.gyroturn(-90, 0.5)

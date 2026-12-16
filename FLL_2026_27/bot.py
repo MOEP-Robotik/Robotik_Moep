@@ -96,45 +96,45 @@ class Bot:
         """
         if a * ds**2 + vmin >= vmax:
             if ds >= s - sqrt(abs((self.DB.state()[1]) / a)):
-                print(int(a * (ds - s)**2))
                 return int(a * (ds - s)**2)
                 
             else:
-                print(vmax)
                 return vmax
                 
         else:
-            print(a * ds**2 + vmin)
             return a * ds**2 + vmin
             
 
-    def gyrostraight(self, distance: int, vmax: int = 750, vmin: int = 10, a: float = 0.5):
+    def gyrostraight(self, distance: int, vmax: int = 750, vmin: int = 10, a: float = 0.5, sollwert: int = 0):
         """Drive the specified distance while correcting heading with the gyro."""
         if distance > 0:
+            self.HUB.imu.reset_heading(0)
             self.DB.reset(0)
             while self.DB.distance() < distance :
-                self.DB.drive(self.__f(distance, self.DB.distance(), vmax, vmin, a), self.__pid(self.HUB.imu.heading(), 0))
+                self.DB.drive(self.__f(distance, self.DB.distance(), vmax, vmin, a), self.__pid(self.HUB.imu.heading()-sollwert, 0))
             self.lasterror = 0
             self.DB.hold()
         else:
             self.DB.reset(0)
+            self.HUB.imu.reset_heading(0)
             while self.DB.distance() > distance :
-                self.DB.drive(-self.__f(abs(distance), abs(self.DB.distance()), vmax, vmin, a), self.__pid(self.HUB.imu.heading(), 0))
+                self.DB.drive(-self.__f(abs(distance), abs(self.DB.distance()), vmax, vmin, a), self.__pid(self.HUB.imu.heading()-sollwert, 0))
             self.lasterror = 0
             self.DB.hold()
-            self.gyroturn(self.HUB.imu.heading() * -1, 0.5)
+        self.gyroturn((self.HUB.imu.heading()-sollwert) * -1, 0.5)
 
     def gyroturn(self, winkel: int, verstaerkung: float):
         """Makes the robot perform a turn"""
         self.set_turn_acceleration(1000)
         self.HUB.imu.reset_heading(0)
+        self.DB.reset(0)
         winkel = winkel - 2 if winkel > 0 else winkel + 2
         while abs(winkel-self.HUB.imu.heading())>2:
             speed = 100+abs(winkel-self.HUB.imu.heading())*verstaerkung
             self.DB.drive(0, winkel/abs(winkel)*speed)
-            print(self.HUB.imu.heading())
         self.DB.hold()
         self.HUB.imu.reset_heading(0)
+        self.DB.reset(0)
         #steht gerade oben in der Intialisierung (muss ich noch bearbeiten)
 
     def set_straight_speed(self, speed: int):
@@ -165,7 +165,6 @@ class Bot:
 if __name__ == "__main__":
     #macht noch minimal fachsen
     bot = Bot()
-    bot
     bot.set_kd()
     bot.set_kp(4)#standard rückwärts
     bot.set_ki(0.1)# .--.
